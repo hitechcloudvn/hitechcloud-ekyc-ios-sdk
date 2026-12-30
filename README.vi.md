@@ -1,67 +1,73 @@
-# HiTechCloud eKYC iOS SDK
+<p align="center"><img src="docs/presentation/images/banner-vi.png" alt="SDK eKYC HiTechCloud cho iOS: Camera, chụp khuôn mặt và giấy tờ cho màn hình eKYC trong ứng dụng iOS"></p>
 
-> [English](README.md) | **Tiếng Việt**
+# SDK eKYC HiTechCloud cho iOS
 
----
+[English](README.md) · **Tiếng Việt**
 
-## Tính năng
+Hướng dẫn tích hợp và ứng dụng mẫu cho framework HITECHCLOUD_EKYC trên iOS. Framework hiện camera, tìm khuôn mặt hoặc giấy tờ, báo cho ứng dụng khi ảnh đạt và trả ảnh về. Lập trình viên cần iOS 12.1 trở lên, Swift 5 và tệp framework; tệp này **không nằm trong kho mã**, hãy liên hệ HiTechCloud để nhận.
 
-- Camera Preview
-- Liveness
-- Nhận diện mặt trước, mặt sau của 4 loại (Chứng minh nhân dân 9 số, Chứng minh nhân dân 12 số, Căn cước công dân, Căn cước công dân gắn chip, Căn cước điện tử, QR VNeID)
-- Phát hiện và tự động chụp
-- Align ảnh
+**Showcase**: [tính năng, luồng xử lý, thành phần](docs/presentation/SHOWCASE.vi.md) · **Bài giới thiệu**: [PowerPoint](docs/presentation/hitechcloud-ekyc-ios-sdk-vi.pptx), [PDF](docs/presentation/hitechcloud-ekyc-ios-sdk-vi.pdf)
 
-## Tích hợp SDK
+<p align="center"><img src="docs/presentation/images/features-vi.png" alt="Framework làm được gì: Xem trước camera; Khuôn mặt và liveness; Giấy tờ; Chụp và căn ảnh"></p>
 
-### Yêu cầu
+## Cách hoạt động
 
-- iOS phiên bản 12.1 trở lên
-- Swift phiên bản 5.0 trở lên
+<p align="center"><img src="docs/presentation/images/flow-vi.png" alt="Xin quyền → Xem trước → Nhận diện → Ảnh hợp lệ"></p>
 
-### Thêm thư viện kèm SDK
+## Yêu cầu
 
-Thêm các thư viện sau vào dự án:
+- iOS 12.1 trở lên, Swift 5.0 trở lên, thiết bị có camera
+- `HITECHCLOUD_EKYC.framework`. Tệp này không nằm trong kho mã; hãy liên hệ HiTechCloud (support@hitechcloud.vn) để nhận
+- GoogleMLKit/FaceDetection 2.1.0, TensorFlowLiteSwift 2.5.0 và OpenCV2 4.3.0, hoặc bản mới hơn trong phạm vi Podfile bên dưới
 
-- GoogleMLKit/FaceDetection (phiên bản từ 2.1.0)
-- TensorFlowLiteSwift (phiên bản từ 2.5.0)
-- OpenCV2 (phiên bản từ 4.3.0)
+## Giấy tờ hỗ trợ
 
-Có thể manual add các file thư viện đi kèm *.framework vào project hoặc có thể sử dụng CocoaPods:
+Mặt trước và mặt sau của:
 
-```
-- pod 'GoogleMLKit/FaceDetection', '~> 2.1.0'
-- pod 'TensorFlowLiteSwift', '~> 2.5.0'
-- pod 'OpenCV2', '~> 4.3.0'
-```
+- Chứng minh nhân dân 9 số và 12 số
+- Căn cước công dân, có hoặc không gắn chip
+- Căn cước điện tử
 
-### Thêm SDK
+Framework cũng nhận mã QR VNeID.
 
-(Project -> Target -> General)
+## Cài đặt
 
-- Thêm file HITECHCLOUD_EKYC.framework, và set Embed & Sign
+1. Thêm thư viện bằng CocoaPods, hoặc tự thêm các tệp `.framework`:
 
-### Cách sử dụng
+   ```ruby
+   target 'YourApp' do
+     use_frameworks!
 
-- Import HITECHCLOUD_EKYC trong dự án
-- Import AVFoundation trong dự án
-- Xin quyền Privacy - Camera Usage Description ở Info.plist
-- Kế thừa HITECHCLOUDEKYCCameraDelegate, HITECHCLOUDEKYCIdCardDetectorDelegate, HITECHCLOUDEKYCFaceDetectorDelegate
-- Khởi tạo view HITECHCLOUDEKYC và cài đặt các thuộc tính
+     pod 'GoogleMLKit/FaceDetection', '~> 2.1.0'
+     pod 'TensorFlowLiteSwift', '~> 2.5.0'
+     pod 'OpenCV2', '~> 4.3.0'
+   end
+   ```
 
-#### Nhận diện khuôn mặt
+2. Trong Xcode, vào Project > Target > General, thêm `HITECHCLOUD_EKYC.framework` và chọn **Embed & Sign**.
+3. Thêm `NSCameraUsageDescription` (Privacy: Camera Usage Description) vào `Info.plist` và ghi rõ vì sao ứng dụng cần camera.
 
-```
+## Cách dùng
+
+1. Import `HITECHCLOUD_EKYC` và `AVFoundation`.
+2. Tạo `HITECHCLOUDEKYC` với khung xem trước và khung mà khuôn mặt hoặc giấy tờ phải nằm vừa.
+3. Đặt `isType` là `.face` hoặc `.idCard`, chọn camera và gán delegate `HITECHCLOUDEKYCCameraDelegate`, `HITECHCLOUDEKYCFaceDetectorDelegate` hoặc `HITECHCLOUDEKYCIdCardDetectorDelegate`.
+4. Bắt đầu phiên khi view được tải, dừng khi view biến mất.
+
+Hãy tắt `showDebug` trong bản phát hành.
+
+## Chụp khuôn mặt
+
+```swift
 import UIKit
 import HITECHCLOUD_EKYC
 import AVFoundation
-```
 
-```
 class FaceDetectorVC: UIViewController {
 
   @IBOutlet weak var cameraView: UIView!
   @IBOutlet weak var correctView: UIImageView!
+  @IBOutlet weak var imageCropView: UIImageView!
 
   var camera: HITECHCLOUDEKYC?
 
@@ -81,79 +87,82 @@ class FaceDetectorVC: UIViewController {
     //Set Type
     camera?.isType = .face
 
-    //Show debug view
+    //Hiện khung gỡ lỗi
     camera?.showDebug = true
 
     //Position
     camera?.cameraPosition = .front
 
-    // Start camera session
+    // Bắt đầu phiên camera
     camera?.startSession()
   }
 
   override func viewWillAppear(_ animated: Bool) {
     super.viewWillAppear(animated)
-    // Restart session - restart the camera if it was previously paused
+    // Chạy lại camera nếu đang tạm dừng
     self.camera?.restartSession()
   }
 
   override func viewWillDisappear(_ animated: Bool) {
     super.viewWillDisappear(animated)
-    // Pause camera session - pause the camera if needed
+    // Tạm dừng camera
     self.camera?.stopSession()
   }
 }
 ```
 
-Dữ liệu sẽ được xử lý và trả kết quả thông qua các phương thức sau:
+Sự kiện camera:
 
-```
+```swift
 extension FaceDetectorVC: HITECHCLOUDEKYCCameraDelegate {
 
-  /// User denied camera permission
+  /// Người dùng từ chối quyền camera
   func cameraPermissionCameraDenied(status: AVAuthorizationStatus) {
   }
 
-  // Camera started successfully
+  // Camera đã chạy
   func cameraDidStart() {
   }
 
-  /// Camera session failed to start
+  /// Không mở được camera
   func cameraDidFail(error: LocalizedError) {
   }
 
-  /// Camera position changed
+  /// Đã đổi camera trước/sau
   func cameraChangePosition(newPosision: AVCaptureDevice.Position) {
   }
 }
 ```
 
-```
+Kết quả. Hàm được gọi cho mọi khung hình có khuôn mặt, nên hãy đặt cờ khi đã có ảnh đạt:
+
+```swift
 extension FaceDetectorVC: HITECHCLOUDEKYCFaceDetectorDelegate {
-  /// Result: valid reports whether a face was detected and
-  /// the conditions (looking straight ahead, no head tilt) are met
+  /// valid cho biết đã thấy khuôn mặt và
+  /// đạt điều kiện (nhìn thẳng, không nghiêng đầu)
   func faceDetectionResult(valid: Bool, image: UIImage?) {
-    // This method is still called every time a face is received
-    // Set a flag when an image is received to stop running this block as needed
+    // Hàm được gọi mỗi khi thấy khuôn mặt
+    // Đặt cờ khi đã có ảnh để không xử lý lặp lại
     DispatchQueue.main.async {
       self.correctView.image = self.correctView.image?.withRenderingMode(.alwaysTemplate)
       self.correctView.tintColor = valid ? UIColor.green : UIColor.red
     }
 
     if let imageResult = image, valid {
-      // Image received
+      // Đã nhận ảnh
       // flag
     }
   }
 }
 ```
 
-#### Nhận diện ID Card
+## Chụp giấy tờ
 
-```
+```swift
 import UIKit
 import HITECHCLOUD_EKYC
 import AVFoundation
+
 class IdCardDetectorVC: UIViewController {
 
   @IBOutlet weak var cameraView: UIView!
@@ -177,37 +186,37 @@ class IdCardDetectorVC: UIViewController {
     // Set Type
     camera?.isType = .idCard
 
-    // Show debug view
+    // Hiện khung gỡ lỗi
     camera?.showDebug = true
 
     // Position
     camera?.cameraPosition = .back
 
-    // Start camera session
+    // Bắt đầu phiên camera
     camera?.startSession()
   }
 
   override func viewWillAppear(_ animated: Bool) {
     super.viewWillAppear(animated)
-    // Restart session - restart the camera if it was previously paused
+    // Chạy lại camera nếu đang tạm dừng
     self.camera?.restartSession()
   }
 
   override func viewWillDisappear(_ animated: Bool) {
     super.viewWillDisappear(animated)
-    // Pause camera session - pause the camera if needed
+    // Tạm dừng camera
     self.camera?.stopSession()
   }
 }
 ```
 
-Dữ liệu sẽ được xử lý và trả kết quả thông qua các phương thức sau:
+Kết quả:
 
-```
+```swift
 extension IdCardDetectorVC: HITECHCLOUDEKYCIdCardDetectorDelegate {
   func idCardDetectionResult(valid: Bool, result: IdCardResult?) {
-    // This method is still called every time an ID card is received
-    // Set a flag when an image is received to stop running this block as needed
+    // Hàm được gọi mỗi khi thấy giấy tờ
+    // Đặt cờ khi đã có ảnh để không xử lý lặp lại
     DispatchQueue.main.async {
       self.correctView.image = self.correctView.image?.withRenderingMode(.alwaysTemplate)
       self.correctView.tintColor = valid ? UIColor.green : UIColor.red
@@ -215,9 +224,21 @@ extension IdCardDetectorVC: HITECHCLOUDEKYCIdCardDetectorDelegate {
     if let result = result, valid {
       let type: IdCardType = result.type
       let image: UIImage = result.image
-      // Data received
+      // Đã nhận dữ liệu
       //flag
     }
   }
 }
 ```
+
+## Ứng dụng mẫu
+
+`DemoHITECHCLOUD-EKYC` có cả hai màn hình (`FaceDetectorVC`, `IdCardDetectorVC`). Chạy `pod install`, thêm framework rồi mở trên thiết bị thật. Thay đổi giữa các phiên bản: [CHANGELOG.vi.md](CHANGELOG.vi.md).
+
+## Giấy phép
+
+Mã nguồn trong kho được xem và dùng cho mục đích phi thương mại, xem [LICENSE](LICENSE). GoogleMLKit, TensorFlow Lite và OpenCV theo giấy phép riêng của từng dự án.
+
+## Tài liệu dự án
+
+[Giấy phép](LICENSE) · [Chính sách bảo mật](SECURITY.md) · [Đóng góp](CONTRIBUTING.md) · [Quy tắc ứng xử](CODE_OF_CONDUCT.md) · [Hỗ trợ](SUPPORT.md) · [Nhật ký thay đổi](CHANGELOG.vi.md)
