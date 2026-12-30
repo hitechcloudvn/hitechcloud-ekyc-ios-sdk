@@ -1,67 +1,73 @@
+<p align="center"><img src="docs/presentation/images/banner-en.png" alt="HiTechCloud eKYC iOS SDK: Camera, face and ID card capture for eKYC screens in iOS apps"></p>
+
 # HiTechCloud eKYC iOS SDK
 
-> **English** | [Tiếng Việt](README.vi.md)
+**English** · [Tiếng Việt](README.vi.md)
 
----
+Integration guide and demo app for the HITECHCLOUD_EKYC framework on iOS. The framework shows the camera, finds a face or an ID card, tells the app when the picture is good enough and returns the image. App developers need iOS 12.1 or newer, Swift 5 and the framework file, which is **not in this repository**: ask HiTechCloud for it.
 
-## Features
+**Showcase**: [features, flow, components](docs/presentation/SHOWCASE.md) · **Overview deck**: [PowerPoint](docs/presentation/hitechcloud-ekyc-ios-sdk-en.pptx), [PDF](docs/presentation/hitechcloud-ekyc-ios-sdk-en.pdf)
 
-- Camera Preview
-- Liveness
-- Front and back recognition of 4 types (9-digit People's Identity Card, 12-digit People's Identity Card, Citizen Identity Card, Chip-embedded Citizen Identity Card, Electronic Citizen Identity Card, VNeID QR)
-- Automatic detection and capture
-- Image alignment
+<p align="center"><img src="docs/presentation/images/features-en.png" alt="What the framework does: Camera preview; Face and liveness; ID documents; Capture and alignment"></p>
 
-## Integrating the SDK
+## How it works
 
-### Requirements
+<p align="center"><img src="docs/presentation/images/flow-en.png" alt="Permission → Preview → Detection → Valid image"></p>
 
-- iOS 12.1 or later
-- Swift 5.0 or later
+## Requirements
 
-### Add the bundled libraries
+- iOS 12.1 or newer, Swift 5.0 or newer, a device with a camera
+- `HITECHCLOUD_EKYC.framework`. The file is not in this repository; ask HiTechCloud (support@hitechcloud.vn) for it
+- GoogleMLKit/FaceDetection 2.1.0, TensorFlowLiteSwift 2.5.0 and OpenCV2 4.3.0, or newer versions allowed by the Podfile below
 
-Add the following libraries to the project:
+## Supported documents
 
-- GoogleMLKit/FaceDetection (version 2.1.0 or later)
-- TensorFlowLiteSwift (version 2.5.0 or later)
-- OpenCV2 (version 4.3.0 or later)
+Front and back side of:
 
-You can manually add the bundled *.framework library files to the project, or use CocoaPods:
+- 9-digit and 12-digit People's Identity Card
+- Citizen Identity Card, with or without chip
+- Electronic Citizen Identity Card
 
-```
-- pod 'GoogleMLKit/FaceDetection', '~> 2.1.0'
-- pod 'TensorFlowLiteSwift', '~> 2.5.0'
-- pod 'OpenCV2', '~> 4.3.0'
-```
+The VNeID QR code is recognised too.
 
-### Add the SDK
+## Installation
 
-(Project -> Target -> General)
+1. Add the libraries with CocoaPods, or add their `.framework` files by hand:
 
-- Add the HITECHCLOUD_EKYC.framework file and set it to Embed & Sign
+   ```ruby
+   target 'YourApp' do
+     use_frameworks!
 
-### Usage
+     pod 'GoogleMLKit/FaceDetection', '~> 2.1.0'
+     pod 'TensorFlowLiteSwift', '~> 2.5.0'
+     pod 'OpenCV2', '~> 4.3.0'
+   end
+   ```
 
-- Import HITECHCLOUD_EKYC into the project
-- Import AVFoundation into the project
-- Request the Privacy - Camera Usage Description permission in Info.plist
-- Conform to HITECHCLOUDEKYCCameraDelegate, HITECHCLOUDEKYCIdCardDetectorDelegate, HITECHCLOUDEKYCFaceDetectorDelegate
-- Initialize the HITECHCLOUDEKYC view and configure its properties
+2. In Xcode open Project > Target > General and add `HITECHCLOUD_EKYC.framework` with **Embed & Sign**.
+3. Add `NSCameraUsageDescription` (Privacy: Camera Usage Description) to `Info.plist` and explain why the app needs the camera.
 
-#### Face detection
+## How to use it
 
-```
+1. Import `HITECHCLOUD_EKYC` and `AVFoundation`.
+2. Create `HITECHCLOUDEKYC` with the frame of the preview and the frame the face or card must fit into.
+3. Set `isType` to `.face` or `.idCard`, choose the camera and set the delegates `HITECHCLOUDEKYCCameraDelegate`, `HITECHCLOUDEKYCFaceDetectorDelegate` or `HITECHCLOUDEKYCIdCardDetectorDelegate`.
+4. Start the session when the view loads, stop it when the view disappears.
+
+Turn `showDebug` off in the version you ship.
+
+## Face capture
+
+```swift
 import UIKit
 import HITECHCLOUD_EKYC
 import AVFoundation
-```
 
-```
 class FaceDetectorVC: UIViewController {
 
   @IBOutlet weak var cameraView: UIView!
   @IBOutlet weak var correctView: UIImageView!
+  @IBOutlet weak var imageCropView: UIImageView!
 
   var camera: HITECHCLOUDEKYC?
 
@@ -105,9 +111,9 @@ class FaceDetectorVC: UIViewController {
 }
 ```
 
-Data is processed and results are returned through the following methods:
+Camera events:
 
-```
+```swift
 extension FaceDetectorVC: HITECHCLOUDEKYCCameraDelegate {
 
   /// User denied camera permission
@@ -128,7 +134,9 @@ extension FaceDetectorVC: HITECHCLOUDEKYCCameraDelegate {
 }
 ```
 
-```
+Results. The method is called for every frame with a face, so set a flag once you have a good image:
+
+```swift
 extension FaceDetectorVC: HITECHCLOUDEKYCFaceDetectorDelegate {
   /// Result: valid reports whether a face was detected and
   /// the conditions (looking straight ahead, no head tilt) are met
@@ -148,12 +156,13 @@ extension FaceDetectorVC: HITECHCLOUDEKYCFaceDetectorDelegate {
 }
 ```
 
-#### ID Card detection
+## ID card capture
 
-```
+```swift
 import UIKit
 import HITECHCLOUD_EKYC
 import AVFoundation
+
 class IdCardDetectorVC: UIViewController {
 
   @IBOutlet weak var cameraView: UIView!
@@ -201,9 +210,9 @@ class IdCardDetectorVC: UIViewController {
 }
 ```
 
-Data is processed and results are returned through the following methods:
+Results:
 
-```
+```swift
 extension IdCardDetectorVC: HITECHCLOUDEKYCIdCardDetectorDelegate {
   func idCardDetectionResult(valid: Bool, result: IdCardResult?) {
     // This method is still called every time an ID card is received
@@ -221,3 +230,15 @@ extension IdCardDetectorVC: HITECHCLOUDEKYCIdCardDetectorDelegate {
   }
 }
 ```
+
+## Demo app
+
+`DemoHITECHCLOUD-EKYC` contains both screens (`FaceDetectorVC`, `IdCardDetectorVC`). Run `pod install`, add the framework and start it on a real device. Changes are listed in [CHANGELOG.md](CHANGELOG.md).
+
+## License
+
+The source in this repository is available for non-commercial use, see [LICENSE](LICENSE). GoogleMLKit, TensorFlow Lite and OpenCV keep their own licences.
+
+## Project documents
+
+[License](LICENSE) · [Security policy](SECURITY.md) · [Contributing](CONTRIBUTING.md) · [Code of conduct](CODE_OF_CONDUCT.md) · [Support](SUPPORT.md) · [Changelog](CHANGELOG.md)
